@@ -19,7 +19,8 @@ int main(){
         return 1;
     }
 
-    int listenStatus = listen(serverSocketFD, 5);
+    int maxWaitingQueue = 5;
+    int listenStatus = listen(serverSocketFD, maxWaitingQueue);
     if(listenStatus == 0) printf("Server is listening on port %d..\n", port);
     if(listenStatus != 0){
         perror("listen");
