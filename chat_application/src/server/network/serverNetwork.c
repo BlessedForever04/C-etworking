@@ -53,26 +53,15 @@ void receiveAndManageIncomingDataOnSaperateThread(int clientFD){
 
 void startAcceptingIncomingConnection(int serverSocketFD){
     while(1){
-        struct acceptedConnection *acceptedClient = acceptIncomingConnection(serverSocketFD);
-        int clientFD = acceptedClient->FD;
-        free(acceptedClient);
+        int clientFD = acceptIncomingConnection(serverSocketFD);
         receiveAndManageIncomingDataOnSaperateThread(clientFD);
     }
 }
 
-struct acceptedConnection* acceptIncomingConnection(int serverSocketFD){
-    struct acceptedConnection *acceptedClient = malloc(sizeof(struct acceptedConnection));
-    
+int acceptIncomingConnection(int serverSocketFD){
     struct sockaddr_in clientAddress;
-    socklen_t clientAddressSize = sizeof(struct sockaddr_in);
-    
-    acceptedClient->FD = accept(serverSocketFD, (struct sockaddr*) &clientAddress, &clientAddressSize);
-    acceptedClient->socketAddress = clientAddress;
-    acceptedClient->acceptedSuccessfuly = (acceptedClient->FD>0);
-    
-    if(!acceptedClient->acceptedSuccessfuly){
-        acceptedClient->error = acceptedClient->FD;
-    }
-    
-    return acceptedClient;
+    socklen_t clientAddressSize = sizeof(struct sockaddr_in); 
+
+    // Returns the connected client's FD
+    return accept(serverSocketFD, (struct sockaddr*) &clientAddress, &clientAddressSize);    
 }

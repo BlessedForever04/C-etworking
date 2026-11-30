@@ -7,4 +7,4 @@ void *receiveDataFromClient(void *arg);
 void *receiveDataFromServer(void *arg);
 void receiveAndManageIncomingDataOnSaperateThread(int clientFD);
 void startAcceptingIncomingConnection(int serverSocketFD);
-struct acceptedConnection* acceptIncomingConnection(int serverSocketFD);
+int acceptIncomingConnection(int serverSocketFD);

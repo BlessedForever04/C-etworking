@@ -26,10 +26,9 @@ int main(){
     }
 
     printf("Server logs\n------------------------------\n");
-
     startAcceptingIncomingConnection(serverSocketFD);
-    shutdown(serverSocketFD, SHUT_RDWR);
 
+    shutdown(serverSocketFD, SHUT_RDWR);
     printf("------------------------------\n");
     return 0;
 }

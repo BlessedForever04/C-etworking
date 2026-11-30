@@ -32,8 +32,9 @@ int main(){
 
     std::print("Server logs\n------------------------------\n");
 
-    // Rest of the code
 
+
+    shutdown(serverSocketFD, SHUT_RDWR);
     std::print("------------------------------\n");
     return 0;
 }
