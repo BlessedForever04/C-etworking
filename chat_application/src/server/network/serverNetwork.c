@@ -20,7 +20,6 @@ struct sockaddr_in createSocketAddress(const char *ip_address, uint16_t port){
 
 void *receiveDataFromClient(void *arg){
     int socketFD = *(int*)arg;
-    free(arg);
     struct packetHeader header = {0};
 
     while(1){
@@ -29,6 +28,7 @@ void *receiveDataFromClient(void *arg){
             manageServerProtocol(header, socketFD);
         } 
         else {
+            printf("Didn't receive any header, data corrupted.\n");
             break;
         }
     }
@@ -38,30 +38,22 @@ void *receiveDataFromClient(void *arg){
 
 void receiveAndManageIncomingDataOnSaperateThread(int clientFD){
     pthread_t clientThread;
-    int *clientFDPtr = malloc(sizeof(int));
-    if(clientFDPtr == NULL){
-        perror("malloc");
-        return;
-    }
-    *clientFDPtr = clientFD;
-    if(pthread_create(&clientThread, NULL, receiveDataFromClient, clientFDPtr) != 0){
-        free(clientFDPtr);
+    if(pthread_create(&clientThread, NULL, receiveDataFromClient, &clientFD) != 0){
         return;
     }
     pthread_detach(clientThread);
 }
 
-void startAcceptingIncomingConnection(int serverSocketFD){
+void acceptAndManageClientsConnections(int serverSocketFD){
     while(1){
-        int clientFD = acceptIncomingConnection(serverSocketFD);
+        int clientFD = acceptIncomingClientConnection(serverSocketFD);
         receiveAndManageIncomingDataOnSaperateThread(clientFD);
     }
 }
 
-int acceptIncomingConnection(int serverSocketFD){
+int acceptIncomingClientConnection(int serverSocketFD){
     struct sockaddr_in clientAddress;
     socklen_t clientAddressSize = sizeof(struct sockaddr_in); 
-
     // Returns the connected client's FD
     return accept(serverSocketFD, (struct sockaddr*) &clientAddress, &clientAddressSize);    
 }

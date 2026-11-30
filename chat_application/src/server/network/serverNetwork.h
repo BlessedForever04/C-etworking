@@ -6,5 +6,5 @@ struct sockaddr_in createSocketAddress(const char *ip_address, uint16_t port);
 void *receiveDataFromClient(void *arg);
 void *receiveDataFromServer(void *arg);
 void receiveAndManageIncomingDataOnSaperateThread(int clientFD);
-void startAcceptingIncomingConnection(int serverSocketFD);
-int acceptIncomingConnection(int serverSocketFD);
+void acceptAndManageClientsConnections(int serverSocketFD);
+int acceptIncomingClientConnection(int serverSocketFD);
