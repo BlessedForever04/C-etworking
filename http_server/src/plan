@@ -7,6 +7,8 @@
 3. Handle requests
 4. 
 
+Raw Http request:
+GET / HTTP/1.1\r\nHost: Localhost:8080\r\nUser-Agent: Mozilla/5.0 Chrome/120.0.0.0 \r\nAccept: text/html,application/xhtml+xml,application/xml;\r\nAccept-Encoding: gzip, deflate, br\r\nAccept-Language: en-US\r\n\r\n
 
 Http request format: 
 ---------------------------

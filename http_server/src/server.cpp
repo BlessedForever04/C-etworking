@@ -1,40 +1,71 @@
 #include "network.hpp"
+#include "client.hpp"
 
 #include <cstdint>
 #include <netinet/in.h>
 #include <print>
+#include <pthread.h>
 #include <sys/socket.h>
+#include <sys/epoll.h>
+#include <thread>
 
 int main(){
-    // Change it to 80 later
-    uint16_t port = 8080; 
-
+    const uint16_t port = 8080; // Change it to 80 later
+    const uint8_t max_ready_client_count= 64;
     // Creating socket and address
-    int serverSocketFD = createTCPIpv4Socket();
-    const struct sockaddr_in serverAddress = createSocketAddress("127.0.0.1", port);
+    int server_socket_fd = create_TCP_ipv4_socket();     
+    const struct sockaddr_in server_address = create_socket_address("127.0.0.1", port);
 
     // Binding the address to socket (AKA assigning name to socket)
-    int bindStatus = bind(serverSocketFD, reinterpret_cast<const struct sockaddr*>(&serverAddress), sizeof(struct sockaddr_in));
-    if(bindStatus == 0) std::print("Server binding is successful!\n");
-    if(bindStatus < 0){
+    int bind_status = bind(server_socket_fd, reinterpret_cast<const struct sockaddr*>(&server_address), sizeof(struct sockaddr_in));
+    if(bind_status == 0) std::print("Server binding is successful!\n");
+    if(bind_status < 0){
         perror("bind");
         return 1;
     }
 
-    int maxWaitingQueue = 5;
-    int listenStatus = listen(serverSocketFD, maxWaitingQueue);
-
-    if(listenStatus == 0) std::print("Server is listening on port {}..\n", port);
-    if(listenStatus != 0){
+    int max_waiting_queue = 5;
+    int listen_status = listen(server_socket_fd, max_waiting_queue);
+    if(listen_status == 0) std::print("Server is listening on port {}..\n", port);
+    if(listen_status != 0){
         perror("listen");
         return 1;
     }
 
     std::print("Server logs\n------------------------------\n");
 
+    int epfd = epoll_create1(0);
+    epoll_event ev;
+    ev.events = EPOLLIN;
+    ev.data.fd = server_socket_fd;
+    epoll_ctl(epfd, EPOLL_CTL_ADD, server_socket_fd, &ev);
+    
+    epoll_event ready_clients[max_ready_client_count];
+    
+    while(true){
+        int n = epoll_wait(epfd, ready_clients, max_ready_client_count, -0);
+        for(int i = 0; i < n; i++){
+            int ready_fd = ready_clients[i].data.fd;
+            if(ready_fd == server_socket_fd){
+                int client_fd = accept(server_socket_fd, nullptr, nullptr);
+                epoll_event client_event;
+                client_event.events = EPOLLIN;
+                client_event.data.fd = client_fd;
+                epoll_ctl(epfd, EPOLL_CTL_ADD, client_fd, &client_event);
+            }
+            else{
+                std::thread client_thread(handle_client, ready_fd);
+                client_thread.detach();
+            }
+        }
+    }
 
-
-    shutdown(serverSocketFD, SHUT_RDWR);
+    shutdown(server_socket_fd, SHUT_RDWR);
     std::print("------------------------------\n");
+
     return 0;
 }
+
+// Accept client
+// Handle client
+// Epoll
