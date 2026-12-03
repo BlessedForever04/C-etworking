@@ -8,7 +8,14 @@
 4. 
 
 Raw Http request:
-GET / HTTP/1.1\r\nHost: Localhost:8080\r\nUser-Agent: Mozilla/5.0 Chrome/120.0.0.0 \r\nAccept: text/html,application/xhtml+xml,application/xml;\r\nAccept-Encoding: gzip, deflate, br\r\nAccept-Language: en-US\r\n\r\n
+
+GET / HTTP/1.1\r\n
+Host: Localhost:8080\r\n
+User-Agent: Mozilla/5.0 Chrome/120.0.0.0 \r\n
+Accept: text/html,application/xhtml+xml,application/xml;\r\
+nAccept-Encoding: gzip, deflate, br\r\n
+Accept-Language: en-US\r\n
+\r\n
 
 Http request format: 
 ---------------------------
