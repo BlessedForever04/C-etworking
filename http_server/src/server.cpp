@@ -1,10 +1,11 @@
+#include "http_parser.hpp"
 #include "network.hpp"
 #include "client.hpp"
 
 #include <cstdint>
 #include <netinet/in.h>
 #include <print>
-#include <pthread.h>
+#include <pthread.h> 
 #include <sys/socket.h>
 #include <sys/epoll.h>
 #include <thread>
@@ -62,10 +63,7 @@ int main(){
 
     shutdown(server_socket_fd, SHUT_RDWR);
     std::print("------------------------------\n");
-
     return 0;
 }
-
-// Accept client
-// Handle client
-// Epoll
+// Example request
+//std::string test_request = "GET / HTTP/1.1\r\nHost: Localhost:8080\r\nUser-Agent: Mozilla/5.0 Chrome/120.0.0.0 \r\nAccept: text/html,application/xhtml+xml,application/xml;\r\nAccept-Encoding: gzip, deflate, br\r\nAccept-Language: en-US\r\n\r\n"; 
