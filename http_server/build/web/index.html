@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It works! · my C++ web server</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<script>
+  // Pick the theme before first paint so the page never flashes the wrong colors.
+  var theme = null;
+  try { theme = localStorage.getItem('theme'); } catch (e) {}
+  if (!theme) theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+</script>
+<style>
+  :root {
+    --bg: #0a0c18; --fg: #e9ebff; --muted: #9aa2c9;
+    --card: rgba(255,255,255,.06); --border: rgba(255,255,255,.13);
+    --code: rgba(5,7,18,.65); --accent: #7c5cff; --accent2: #00e5c3; --warm: #ff6b9d;
+    --blob-opacity: .55; color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5ff; --fg: #151833; --muted: #596089;
+    --card: rgba(255,255,255,.75); --border: rgba(30,35,90,.14);
+    --code: rgba(20,25,70,.06); --accent: #5b3df5; --accent2: #00a98f; --warm: #e0457f;
+    --blob-opacity: .35; color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* animated background */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+  .bg i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: var(--blob-opacity); animation: drift 22s ease-in-out infinite alternate; }
+  .bg i:nth-child(1) { width: 46vmax; height: 46vmax; background: var(--accent);  top: -15vmax; left: -10vmax; }
+  .bg i:nth-child(2) { width: 38vmax; height: 38vmax; background: var(--accent2); bottom: -14vmax; right: -8vmax; animation-delay: -7s; }
+  .bg i:nth-child(3) { width: 26vmax; height: 26vmax; background: var(--warm);    top: 40%; left: 55%; animation-delay: -14s; }
+  .bg::after { content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 56px 56px; opacity: .35;
+    mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%); }
+  @keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.15); } }
+
+  main { max-width: 980px; margin: 0 auto; padding: 28px 22px 60px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); backdrop-filter: blur(10px); font-size: 14px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent2); box-shadow: 0 0 0 0 var(--accent2); animation: pulse 2s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid var(--border); color: var(--fg); background: var(--card); padding: 10px 18px; transition: transform .15s, box-shadow .2s, border-color .2s; }
+  button:hover { transform: translateY(-2px); border-color: var(--accent); }
+  button:active { transform: translateY(0); }
+  button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; }
+  .icon { width: 42px; height: 42px; padding: 0; font-size: 18px; border-radius: 50%; }
+  .primary { background: linear-gradient(135deg, var(--accent), var(--warm)); border: 0; color: #fff; font-weight: 600; box-shadow: 0 8px 28px -8px var(--accent); }
+  .primary:hover { box-shadow: 0 12px 34px -8px var(--accent); }
+
+  .hero { padding: 76px 0 44px; }
+  h1 { font-size: clamp(2.2rem, 6.5vw, 4.2rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 20px; }
+  .grad { background: linear-gradient(100deg, var(--accent2), var(--accent) 45%, var(--warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { max-width: 560px; font-size: 1.18rem; color: var(--muted); margin: 0 0 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 22px; backdrop-filter: blur(14px); animation: rise .7s both; }
+  .card:nth-child(2) { animation-delay: .1s; }
+  .card:nth-child(3) { animation-delay: .2s; grid-column: 1 / -1; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  h2 { margin: 0 0 14px; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  pre { margin: 0; padding: 14px 16px; background: var(--code); border-radius: 12px; overflow-x: auto; font: 13.5px/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #out { min-height: 132px; }
+  .wire { white-space: pre; word-break: normal; }
+  .m { color: var(--accent2); font-weight: 700; } .ok { color: var(--accent2); } .h { color: var(--warm); } .c { color: var(--muted); }
+
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 18px; }
+  .tile { padding: 20px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); transition: transform .2s, border-color .2s; }
+  .tile:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .tile b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .tile span { color: var(--muted); font-size: .95rem; }
+  .emoji { font-size: 1.7rem; display: block; margin-bottom: 8px; }
+
+  footer { margin-top: 44px; text-align: center; color: var(--muted); font-size: 14px; }
+  code { font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 2px 7px; border-radius: 6px; background: var(--code); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<main>
+  <header class="top">
+    <span class="badge"><span class="dot"></span> server online</span>
+    <button id="theme" class="icon" type="button" aria-label="Toggle light and dark theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </header>
+
+  <section class="hero">
+    <h1>Hello from a server<br><span class="grad">I built from scratch.</span></h1>
+    <p class="lead">No framework, no library. Just C++, raw sockets, and an epoll loop answering your browser.</p>
+    <div class="cta">
+      <button id="ping" class="primary" type="button">Call /api</button>
+      <button id="burst" type="button">Send 20 requests</button>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2>Live response</h2>
+      <pre id="out" aria-live="polite">Press a button to send a real request to your server.</pre>
+    </article>
+
+    <article class="card">
+      <h2>This page load</h2>
+      <dl>
+        <dt>Protocol</dt>      <dd id="proto">…</dd>
+        <dt>Transferred</dt>   <dd id="size">…</dd>
+        <dt>Response time</dt> <dd id="time">…</dd>
+      </dl>
+      <p class="hint">Reload the page and watch these numbers change. A cached or 304 reply transfers almost nothing.</p>
+    </article>
+
+    <article class="card">
+      <h2>On the wire</h2>
+<pre class="wire"><span class="m">GET</span> / HTTP/1.1
+<span class="h">Host:</span> localhost:8080
+<span class="h">Connection:</span> keep-alive
+
+<span class="ok">HTTP/1.1 200 OK</span>
+<span class="h">Content-Type:</span> text/html; charset=utf-8
+<span class="h">Content-Length:</span> 9421
+<span class="h">ETag:</span> "7c43dba438961ccc"
+<span class="h">Cache-Control:</span> no-cache
+<span class="c">(...then the page you are looking at)</span></pre>
+    </article>
+  </section>
+
+  <section class="tiles">
+    <div class="tile"><span class="emoji">⚡</span><b>epoll</b><span>One thread watches thousands of sockets and only wakes for the ones that are ready.</span></div>
+    <div class="tile"><span class="emoji">🔁</span><b>Keep-alive</b><span>Your browser reuses one TCP connection for many requests instead of reconnecting every time.</span></div>
+    <div class="tile"><span class="emoji">📦</span><b>304 Not Modified</b><span>An ETag lets the browser ask “has it changed?” and get a tiny reply instead of the whole file.</span></div>
+  </section>
+
+  <footer>Edit <code>web/index.html</code> and reload to make this page yours.</footer>
+</main>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+  const out = $('#out');
+  const fmtBytes = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
+
+  // Real numbers about how this page was delivered (Navigation Timing API).
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav) {
+    $('#proto').textContent = nav.nextHopProtocol || 'n/a';
+    $('#size').textContent = nav.transferSize === 0 ? '0 B (from cache)' : fmtBytes(nav.transferSize);
+    $('#time').textContent = Math.round(nav.responseEnd - nav.startTime) + ' ms';
+  } else {
+    for (const id of ['#proto', '#size', '#time']) $(id).textContent = 'n/a';
+  }
+
+  $('#theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+
+  async function request() {
+    const t0 = performance.now();
+    const res = await fetch('/api', { cache: 'no-store' });
+    const text = await res.text();
+    return { res, text, ms: performance.now() - t0 };
+  }
+
+  $('#ping').addEventListener('click', async () => {
+    out.textContent = 'Waiting for the server…';
+    try {
+      const { res, text, ms } = await request();
+      out.textContent = 'HTTP ' + res.status + ' ' + res.statusText + '\n' + ms.toFixed(1) + ' ms\n\n' + text;
+    } catch (e) {
+      out.textContent = 'Request failed: ' + e.message + '\nIs the /api route implemented?';
+    }
+  });
+
+  $('#burst').addEventListener('click', async () => {
+    const times = [];
+    out.textContent = 'Sending 20 requests…';
+    try {
+      for (let i = 0; i < 20; i++) times.push((await request()).ms);
+    } catch (e) {
+      out.textContent = 'Failed after ' + times.length + ' requests: ' + e.message;
+      return;
+    }
+    const avg = times.reduce((a, b) => a + b, 0) / times.length;
+    out.textContent = '20 requests, one after another\n' +
+      'first  : ' + times[0].toFixed(1) + ' ms\n' +
+      'average: ' + avg.toFixed(1) + ' ms\n' +
+      'min/max: ' + Math.min(...times).toFixed(1) + ' / ' + Math.max(...times).toFixed(1) + ' ms';
+  });
+</script>
+</body>
+</html>

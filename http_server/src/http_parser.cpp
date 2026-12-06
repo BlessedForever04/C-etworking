@@ -58,10 +58,12 @@ void parse_request_body(Request_t *){
 }
 
 void print_request(const Request_t& request){
+    std::print("========================REQUEST_START=======================\n");
     std::print("{} {} {}\n", request.method, request.target, request.version);
     for(auto &kv : request.headers){
         std::print("{}: {}\n", kv.first, kv.second);
     }
+    std::print("========================REQUEST_END========================\n");
 }
 
 /*

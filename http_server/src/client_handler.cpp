@@ -1,9 +1,13 @@
 #include "http_parser.hpp"
-#include "client_handler.hpp"
 
-#include <cerrno>
+#include <sys/stat.h>
+#include <cstdio>
 #include <sys/socket.h>
+#include <sys/types.h>
 #include <unistd.h>
+#include <sys/sendfile.h>
+#include <print>
+#include <fcntl.h>
 
 void send_response(int client_fd, const std::string& response){
     size_t sent = 0;
@@ -15,9 +19,69 @@ void send_response(int client_fd, const std::string& response){
     }
 }
 
+std::string build_response(size_t body_size){
+    const std::string output =
+        "HTTP/1.1 200 OK\r\n"
+        "Content-Type: text/html; charset=utf-8\r\n"
+        "Content-Length: " + std::to_string(body_size) + "\r\n"
+        "Connection: close\r\n"
+        "Server: Zhandu-bam\r\n"
+        "Allow: GET\r\n\r\n";
+
+    return output;
+}
+
+bool serve_file(int client_fd, const char* path){
+    int file_fd = open(path, O_RDONLY);
+    if(file_fd < 0){
+        std::print("No file available: {}\n", path);
+        return false;
+    }
+
+    struct stat st;
+    fstat(file_fd, &st);
+    off_t file_size = st.st_size;
+    
+    std::string output = build_response(file_size);
+    send(client_fd, output.data(), output.size(), 0);
+
+    off_t offset = 0;
+    while(offset < file_size){
+        ssize_t sent = sendfile(client_fd, file_fd, &offset, file_size - offset);
+        if(sent < 0){
+            if(errno == EINTR) continue;
+            break;
+        }
+        if(sent == 0) break;
+    }
+
+    close(file_fd);
+    return true;
+}
+
+void my_api(int client_fd){
+    const std::string body = "Hellu";    
+    std::string output = build_response(body.size());
+    output.append(body);
+    send_response(client_fd, output);
+}
+
 void serve_request(int client_fd, Request_t request){
-    if(request.target == "/my_api"){
+    std::print("{}\n", request.target);
+    if(request.target == "/api"){
         my_api(client_fd);
+        return;
+    }
+    
+    if(request.target == "/"){
+        if(serve_file(client_fd, "web/index.html")){
+            return;
+        }
+        return;
+    }
+
+    std::string path = "web" + request.target;
+    if(serve_file(client_fd, path.c_str())){
         return;
     }
 
@@ -28,19 +92,6 @@ void serve_request(int client_fd, Request_t request){
         "Content-Length: " + std::to_string(body.size()) + "\r\n"
         "Connection: close\r\n\r\n" + body;
     send_response(client_fd, response);
-}
-
-void my_api(int client_fd){
-    const std::string body = "Hellu";
-    const std::string output =
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/plain; charset=utf-8\r\n"
-        "Content-Length: " + std::to_string(body.size()) + "\r\n"
-        "Connection: close\r\n"
-        "Server: Zhandu-bam\r\n"
-        "Allow: GET\r\n\r\n" + body;
-
-    send_response(client_fd, output);
 }
 
 void handle_client(int client_fd){
