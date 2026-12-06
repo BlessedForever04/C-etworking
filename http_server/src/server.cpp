@@ -1,14 +1,14 @@
-#include "http_parser.hpp"
 #include "network.hpp"
-#include "client.hpp"
+#include "client_handler.hpp"
 
 #include <cstdint>
+#include <cerrno>
 #include <netinet/in.h>
 #include <print>
-#include <pthread.h> 
 #include <sys/socket.h>
 #include <sys/epoll.h>
 #include <thread>
+#include <unistd.h>
 
 int main(){
     const uint16_t port = 8080; // Change it to 80 later
@@ -36,25 +36,56 @@ int main(){
     std::print("Server logs\n------------------------------\n");
 
     int epfd = epoll_create1(0);
+    if(epfd < 0){
+        perror("epoll_create1");
+        close(server_socket_fd);
+        return 1;
+    }
+
     epoll_event ev;
     ev.events = EPOLLIN;
     ev.data.fd = server_socket_fd;
-    epoll_ctl(epfd, EPOLL_CTL_ADD, server_socket_fd, &ev);
+    if(epoll_ctl(epfd, EPOLL_CTL_ADD, server_socket_fd, &ev) < 0){
+        perror("epoll_ctl");
+        close(epfd);
+        close(server_socket_fd);
+        return 1;
+    }
     
     epoll_event ready_clients[max_ready_client_count];
     
     while(true){
-        int n = epoll_wait(epfd, ready_clients, max_ready_client_count, -0);
+        int n = epoll_wait(epfd, ready_clients, max_ready_client_count, -1);
+        if(n < 0){
+            if(errno == EINTR) continue;
+            perror("epoll_wait");
+            break;
+        }
+
         for(int i = 0; i < n; i++){
             int ready_fd = ready_clients[i].data.fd;
             if(ready_fd == server_socket_fd){
                 int client_fd = accept(server_socket_fd, nullptr, nullptr);
+                if(client_fd < 0){
+                    if(errno == EINTR) continue;
+                    perror("accept");
+                    continue;
+                }
+
                 epoll_event client_event;
                 client_event.events = EPOLLIN;
                 client_event.data.fd = client_fd;
-                epoll_ctl(epfd, EPOLL_CTL_ADD, client_fd, &client_event);
+                if(epoll_ctl(epfd, EPOLL_CTL_ADD, client_fd, &client_event) < 0){
+                    perror("epoll_ctl");
+                    close(client_fd);
+                }
             }
             else{
+                if(epoll_ctl(epfd, EPOLL_CTL_DEL, ready_fd, nullptr) < 0){
+                    perror("epoll_ctl");
+                    close(ready_fd);
+                    continue;
+                }
                 std::thread client_thread(handle_client, ready_fd);
                 client_thread.detach();
             }
@@ -62,6 +93,8 @@ int main(){
     }
 
     shutdown(server_socket_fd, SHUT_RDWR);
+    close(server_socket_fd);
+    close(epfd);
     std::print("------------------------------\n");
     return 0;
 }

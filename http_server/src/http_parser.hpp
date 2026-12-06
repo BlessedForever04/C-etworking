@@ -16,6 +16,7 @@ enum class Parse_status{
     Wait,
 };
 
-Parse_status parsing_status(std::string buffer);
-Parse_status parse_request(std::string raw_request, struct Request_t *r);
-void print_request(Request_t request);
+Parse_status parsing_status(const std::string& buffer);
+Parse_status parse_request(const std::string& raw_request, struct Request_t *r);
+void parse_request_body(Request_t *r);
+void print_request(const Request_t& request);
