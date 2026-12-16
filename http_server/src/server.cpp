@@ -65,7 +65,7 @@ int main(){
         for(int i = 0; i < n; i++){
             int ready_fd = ready_clients[i].data.fd;
             if(ready_fd == server_socket_fd){
-                int client_fd = accept(server_socket_fd, nullptr, nullptr);
+                int client_fd = accept4(server_socket_fd, nullptr, nullptr, SOCK_NONBLOCK);
                 if(client_fd < 0){
                     if(errno == EINTR) continue;
                     perror("accept");
@@ -81,12 +81,7 @@ int main(){
                 }
             }
             else{
-                if(epoll_ctl(epfd, EPOLL_CTL_DEL, ready_fd, nullptr) < 0){
-                    perror("epoll_ctl");
-                    close(ready_fd);
-                    continue;
-                }
-                std::thread client_thread(handle_client, ready_fd);
+                std::thread client_thread(handle_client, ready_fd, epfd);
                 client_thread.detach();
             }
         }
