@@ -5,7 +5,6 @@
 #include <sys/sendfile.h>
 #include <sys/types.h>
 #include <sys/socket.h>
-#include <cstdio>
 #include <sys/stat.h>
 
 void send_response(int client_fd, const std::string& response){
