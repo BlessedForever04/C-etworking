@@ -36,7 +36,7 @@ std::string build_response(size_t body_size, std::string_view target){
         "HTTP/1.1 200 OK\r\n"
         "Content-Type: " + mime_for(target) +"\r\n"
         "Content-Length: " + std::to_string(body_size) + "\r\n"
-        "Connection: close\r\n"
+        "Connection: \r\n" + ("Do something here") + "\r\n"
         "Server: Custom_server\r\n"
         "Allow: GET\r\n\r\n";
 
@@ -81,30 +81,41 @@ void my_api(int client_fd){
 }
 
 // Handle APIs
-void serve_request(int client_fd, Request_t request){
-    std::print("{}\n", request.target);
-    if(request.target == "/api"){
+void serve_request(int client_fd, std::string request_target){
+    std::print("{}\n", request_target);
+    if(request_target == "/api"){
         my_api(client_fd);
         return;
     }
     
-    if(request.target == "/"){
+    if(request_target == "/"){
         if(serve_file(client_fd, "web/index.html")){
             return;
         }
         return;
     }
 
-    std::string path = "web" + request.target;
+    std::string path = "web" + request_target;
+    if(path.find("..") != std::string::npos){
+        const std::string body = "not found";
+        const std::string response =
+            "http/1.1 404 not found\r\n"
+            "content-type: text/plain; charset=utf-8\r\n"
+            "content-length: " + std::to_string(body.size()) + "\r\n"
+            "connection: close\r\n\r\n" + body;
+        send_response(client_fd, response);
+        return;
+    }
+    
     if(serve_file(client_fd, path.c_str())){
         return;
     }
 
-    const std::string body = "Not Found";
+    const std::string body = "not found";
     const std::string response =
-        "HTTP/1.1 404 Not Found\r\n"
-        "Content-Type: text/plain; charset=utf-8\r\n"
-        "Content-Length: " + std::to_string(body.size()) + "\r\n"
-        "Connection: close\r\n\r\n" + body;
+        "http/1.1 404 not found\r\n"
+        "content-type: text/plain; charset=utf-8\r\n"
+        "content-length: " + std::to_string(body.size()) + "\r\n"
+        "connection: close\r\n\r\n" + body;
     send_response(client_fd, response);
 }

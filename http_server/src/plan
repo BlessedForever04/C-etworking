@@ -92,3 +92,7 @@ Info:
     - Returning the body is simple ig, have to understand more about headers, idk what are least expected headers.
     - its all done bro, project is simple
 
+Goals:
+
+- Implement proper connection handling method.
+- Handle post, put, delete request using some db or db layer.
