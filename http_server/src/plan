@@ -1,7 +1,6 @@
 ==============================================================================================
 Goals:
 
-- Implement error checks on socket system calls and other system calls.
 - Handle post, put, delete request using some db or db layer.
 - Provide response codes.
 - Implement proper connection handling method.

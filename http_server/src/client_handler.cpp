@@ -23,7 +23,17 @@ void handle_client(int client_fd, int epfd){
             if(close(client_fd) < 0) perror("close");
             return;
         }
-        if(received_bytes == 0) break;
+        if(received_bytes == 0){
+            if (epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr) < 0)
+                perror("epoll_ctl");
+            if (close(client_fd) < 0){
+                perror("close");
+            }
+            else{
+                std::print("Closed the client successfully:{}\nReason: {}\n", client_fd, request.headers["connection"]);
+            }
+            return;
+        }
 
         str_request.append(buffer, static_cast<size_t>(received_bytes));
         status = parse_request(str_request, &request);
@@ -32,15 +42,28 @@ void handle_client(int client_fd, int epfd){
 
     if(status == Parse_status::Done){
         print_request(request);
-        serve_request(client_fd, request.target, request.headers["Connection"]);
+        serve_request(client_fd, request.target, request.headers["connection"]);
 
-        if(request.headers["Connection"] != "keep-alive"){
+        if(request.headers["connection"] != "keep-alive"){
             if(epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr) < 0) perror("epoll_ctl");
             if(close(client_fd) < 0){
                 perror("close");
             } else {
-                std::print("Closed the client successfully:{}\nReason: {}\n", client_fd, request.headers["Connection"]);
+                std::print("Closed the client successfully:{}\nReason: {}\n", client_fd, request.headers["connection"]);
+            }
+        } 
+        else{
+            epoll_event client_event{};
+            client_event.events = EPOLLIN | EPOLLONESHOT;
+            client_event.data.fd = client_fd;
+            if(epoll_ctl(epfd, EPOLL_CTL_MOD, client_fd, &client_event) < 0){
+                perror("epoll_ctl");
+                if(close(client_fd) < 0) perror("close");
             }
         }
+    }
+    else {
+        if(epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr) < 0) perror("epoll_ctl");
+        if(close(client_fd) < 0) perror("close");
     }
 }

@@ -2,6 +2,7 @@
 #include "client_handler.hpp"
 
 #include <cstdint>
+#include <print>
 #include <cerrno>
 #include <cstdio>
 #include <netinet/in.h>
@@ -60,6 +61,8 @@ int main(){
     }
     
     epoll_event ready_clients[max_ready_client_count];
+
+    int count = 0;
     
     while(true){
         int n = epoll_wait(epfd, ready_clients, max_ready_client_count, -1);
@@ -72,7 +75,7 @@ int main(){
         for(int i = 0; i < n; i++){
             int ready_fd = ready_clients[i].data.fd;
             if(ready_fd == server_socket_fd){
-                int client_fd = accept4(server_socket_fd, nullptr, nullptr, SOCK_NONBLOCK);
+                int client_fd = accept4(server_socket_fd, nullptr, nullptr, 0);
                 if(client_fd < 0){
                     if(errno == EINTR) continue;
                     perror("accept");
@@ -80,7 +83,7 @@ int main(){
                 }
 
                 epoll_event client_event;
-                client_event.events = EPOLLIN;
+                client_event.events = EPOLLIN | EPOLLONESHOT;
                 client_event.data.fd = client_fd;
                 if(epoll_ctl(epfd, EPOLL_CTL_ADD, client_fd, &client_event) < 0){
                     perror("epoll_ctl");
@@ -88,6 +91,7 @@ int main(){
                 }
             }
             else{
+                std::print("New thread created: {}\n", count++);
                 std::thread client_thread(handle_client, ready_fd, epfd);
                 client_thread.detach();
             }

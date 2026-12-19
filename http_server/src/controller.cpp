@@ -99,19 +99,20 @@ void my_api(int client_fd){
 
 // Handle APIs
 void serve_request(int client_fd, std::string request_target, std::string connection){
+    // ================================================================================
     std::print("{}\n", request_target);
     if(request_target == "/api"){
         my_api(client_fd);
         return;
     }
-    
+    // ================================================================================
     if(request_target == "/"){
         if(serve_file(client_fd, "web/index.html", connection)){
             return;
         }
         return;
     }
-
+    // ================================================================================
     std::string path = "web" + request_target;
     if(path.find("..") != std::string::npos){
         const std::string body = "not found";
@@ -119,12 +120,13 @@ void serve_request(int client_fd, std::string request_target, std::string connec
         send_all(client_fd, response);
         return;
     }
-
+    // ================================================================================
     if(serve_file(client_fd, path.c_str(), connection)){
         return;
     }
-
+    // ================================================================================
     const std::string body = "not found";
     std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
     send_all(client_fd, response);
+    // ================================================================================
 }
