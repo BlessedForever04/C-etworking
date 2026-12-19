@@ -1,4 +1,6 @@
 #include "http_parser.hpp"
+#include <cerrno>
+#include <cstdio>
 #include <fcntl.h>
 #include <print>
 #include <unistd.h>
@@ -7,15 +9,23 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 
-void send_all(int client_fd, const std::string& response){
+bool send_all(int client_fd, const std::string& response){
     size_t sent = 0;
     while(sent < response.size()){
         ssize_t result = send(client_fd, response.data() + sent, response.size() - sent, MSG_NOSIGNAL);
-        if(result < 0 && errno == EINTR) continue;
-        if(result <= 0) return;
+        if(result < 0){
+            if(errno == EINTR) continue;
+            perror("send");
+            return false;
+        }
+        if(result == 0){
+            std::fprintf(stderr, "send: no bytes sent\n");
+            return false;
+        }
         sent += static_cast<size_t>(result);
     }
     std::print("Response sent successfully!\n");
+    return true;
 }
 
 std::string content_type(std::string target){
@@ -47,28 +57,36 @@ std::string build_response(uint16_t response_code, std::string reason_phrase, st
 bool serve_file(int client_fd, const char* target, std::string connection){
     int file_fd = open(target, O_RDONLY);
     if(file_fd < 0){
-        std::print("No file available: {}\n", *target);
+        perror("open");
         return false;
     }
 
     struct stat st;
-    fstat(file_fd, &st);
+    if(fstat(file_fd, &st) < 0){
+        perror("fstat");
+        if(close(file_fd) < 0) perror("close");
+        return false;
+    }
     off_t file_size = st.st_size;
     
     std::string output = build_response(200, "OK", content_type(target), file_size, connection);
-    send(client_fd, output.data(), output.size(), 0);
+    if(!send_all(client_fd, output)){
+        if(close(file_fd) < 0) perror("close");
+        return true;
+    }
 
     off_t offset = 0;
     while(offset < file_size){
         ssize_t sent = sendfile(client_fd, file_fd, &offset, file_size - offset);
         if(sent < 0){
             if(errno == EINTR) continue;
+            perror("sendfile");
             break;
         }
         if(sent == 0) break;
     }
 
-    close(file_fd);
+    if(close(file_fd) < 0) perror("close");
     return true;
 }
 

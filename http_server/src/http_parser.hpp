@@ -1,6 +1,14 @@
 #pragma once
+#include <cctype>
 #include <string>
 #include <unordered_map>
+
+inline std::string to_lowercase(std::string value){
+        for(char& character : value){
+                character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+        }
+        return value;
+}
 
 struct Request_t{
         std::string method;

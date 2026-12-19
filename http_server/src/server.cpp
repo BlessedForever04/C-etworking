@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <cerrno>
+#include <cstdio>
 #include <netinet/in.h>
 #include <print>
 #include <sys/socket.h>
@@ -15,6 +16,10 @@ int main(){
     const uint8_t max_ready_client_count= 64;
     // Creating socket and address
     int server_socket_fd = create_TCP_ipv4_socket();     
+    if(server_socket_fd < 0){
+        perror("socket");
+        return 1;
+    }
     const struct sockaddr_in server_address = create_socket_address("127.0.0.1", port);
 
     // Binding the address to socket (AKA assigning name to socket)
@@ -22,6 +27,7 @@ int main(){
     if(bind_status == 0) std::print("Server binding is successful!\n");
     if(bind_status < 0){
         perror("bind");
+        if(close(server_socket_fd) < 0) perror("close");
         return 1;
     }
 
@@ -30,6 +36,7 @@ int main(){
     if(listen_status == 0) std::print("Server is listening on port {}..\n", port);
     if(listen_status != 0){
         perror("listen");
+        if(close(server_socket_fd) < 0) perror("close");
         return 1;
     }
 
@@ -38,7 +45,7 @@ int main(){
     int epfd = epoll_create1(0);
     if(epfd < 0){
         perror("epoll_create1");
-        close(server_socket_fd);
+        if(close(server_socket_fd) < 0) perror("close");
         return 1;
     }
 
@@ -47,8 +54,8 @@ int main(){
     ev.data.fd = server_socket_fd;
     if(epoll_ctl(epfd, EPOLL_CTL_ADD, server_socket_fd, &ev) < 0){
         perror("epoll_ctl");
-        close(epfd);
-        close(server_socket_fd);
+        if(close(epfd) < 0) perror("close");
+        if(close(server_socket_fd) < 0) perror("close");
         return 1;
     }
     
@@ -77,7 +84,7 @@ int main(){
                 client_event.data.fd = client_fd;
                 if(epoll_ctl(epfd, EPOLL_CTL_ADD, client_fd, &client_event) < 0){
                     perror("epoll_ctl");
-                    close(client_fd);
+                    if(close(client_fd) < 0) perror("close");
                 }
             }
             else{
@@ -87,9 +94,9 @@ int main(){
         }
     }
 
-    shutdown(server_socket_fd, SHUT_RDWR);
-    close(server_socket_fd);
-    close(epfd);
+    if(shutdown(server_socket_fd, SHUT_RDWR) < 0) perror("shutdown");
+    if(close(server_socket_fd) < 0) perror("close");
+    if(close(epfd) < 0) perror("close");
     std::print("------------------------------\n");
     return 0;
 }

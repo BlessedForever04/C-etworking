@@ -1,13 +1,10 @@
 ==============================================================================================
 Goals:
 
-- Fix response connection type.
-- Implement proper connection handling method.
+- Implement error checks on socket system calls and other system calls.
 - Handle post, put, delete request using some db or db layer.
 - Provide response codes.
-- During partial data sending from server, use response code for continuing data transfer.
-- Headers are case in-sensitive (Store lower case and compare only using lower case).
-- Implement error checks on socket system calls and other system calls.
+- Implement proper connection handling method.
 
 - Add server logging for everything and tracing
 - TLS using OpenSSL

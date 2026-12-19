@@ -1,5 +1,6 @@
 #include "controller.hpp"
 
+#include <cerrno>
 #include <cstdio>
 #include <sys/epoll.h>
 #include <sys/socket.h>
@@ -17,7 +18,10 @@ void handle_client(int client_fd, int epfd){
         ssize_t received_bytes = recv(client_fd, buffer, sizeof(buffer), 0);
         if(received_bytes < 0){
             if(errno == EINTR) continue;
-            break;
+            perror("recv");
+            if(epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr) < 0) perror("epoll_ctl");
+            if(close(client_fd) < 0) perror("close");
+            return;
         }
         if(received_bytes == 0) break;
 
@@ -31,9 +35,12 @@ void handle_client(int client_fd, int epfd){
         serve_request(client_fd, request.target, request.headers["Connection"]);
 
         if(request.headers["Connection"] != "keep-alive"){
-            epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr);
-            close(client_fd);
-            std::print("Closed the client successfully:{}\nReason: {}\n", client_fd, request.headers["Connection"]);
+            if(epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr) < 0) perror("epoll_ctl");
+            if(close(client_fd) < 0){
+                perror("close");
+            } else {
+                std::print("Closed the client successfully:{}\nReason: {}\n", client_fd, request.headers["Connection"]);
+            }
         }
     }
 }

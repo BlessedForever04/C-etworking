@@ -42,8 +42,8 @@ Parse_status parse_request(const std::string& raw_request, struct Request_t *r){
         while(value_start < line_end && (raw_request[value_start] == ' ' || raw_request[value_start] == '\t')){
             ++value_start;
         }
-        r->headers[raw_request.substr(current_pos, colon - current_pos)] =
-            raw_request.substr(value_start, line_end - value_start);
+        r->headers[to_lowercase(raw_request.substr(current_pos, colon - current_pos))] =
+            to_lowercase(raw_request.substr(value_start, line_end - value_start));
         current_pos = line_end + 2;
     }
 
