@@ -1,11 +1,18 @@
-1. Send request 
- - use CURL
- - use browser
-2. Receive Requests
- - handle according to type : GET
- - For 
-3. Handle requests
-4. 
+==============================================================================================
+Goals:
+
+- Fix response connection type.
+- Implement proper connection handling method.
+- Handle post, put, delete request using some db or db layer.
+- Provide response codes.
+- During partial data sending from server, use response code for continuing data transfer.
+- Headers are case in-sensitive (Store lower case and compare only using lower case).
+- Implement error checks on socket system calls and other system calls.
+
+- Add server logging for everything and tracing
+- TLS using OpenSSL
+- Reverse proxying, caching or load balancing.
+==============================================================================================
 
 Raw Http request:
 
@@ -17,23 +24,14 @@ nAccept-Encoding: gzip, deflate, br\r\n
 Accept-Language: en-US\r\n
 \r\n
 
-Http request format: 
----------------------------
-Type / HTTP/1
-Host: <destination_hot_domain_name>
-User-Agent: curl/8.23.0                // There can be a browser's name here with its version.
-Accept: */*
-
----------------------------
-
 Used for example.com
 ---------------------------
 GET /path/ HTTP/1.1
 Host: example.com
 User-Agent: curl/8.23.0
 Accept: */*
-
 ---------------------------
+
 
 Used for www.google.com
 ---------------------------
@@ -41,11 +39,11 @@ GET / HTTP/2
 Host: www.google.com
 User-Agent: curl/8.23.0
 Accept: */*
-
 ---------------------------
 
 
 Http response format:
+---------------------------
 HTTP/1.1 200 OK
 Header: value
 Header: value
@@ -55,6 +53,7 @@ Header: value
 Header: value
 
 <response_body>
+---------------------------
 
 HTTP/1.1 200 OK
 Date: Sun, 29 Nov 2026 10:56:44 GMT
@@ -72,27 +71,11 @@ alt-svc: h3=":443"; ma=86400
 
 <response_body> // a html page
 
-
-
-
-
-1. Send simple get request to IP : PORT
-2. Return a simple index.html page
-    - Maybe server another 2 api request for css and js stuff (can be multiple).
-3. Send api request for doing some stuff.
-    - 
-
 Info:
     - You know the request format, it ends with \r\n\r\n, then the body starts if it has one (POST has the request body, GET dont have it)
     - so handling get is simple ig
-    - in terms of post, there is content-length is given or Transfer-Encoding is given, which means we have the size before the chunk
+    - for post req, there is content-length is given or Transfer-Encoding is given, which means we have the size before the chunk
     - These clears all the receiving of request part
-
     - Handling is simple too, just handle in order, first go through the available endpoints, then through static files and then 404 bambu.
     - Returning the body is simple ig, have to understand more about headers, idk what are least expected headers.
     - its all done bro, project is simple
-
-Goals:
-
-- Implement proper connection handling method.
-- Handle post, put, delete request using some db or db layer.

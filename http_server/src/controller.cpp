@@ -7,7 +7,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 
-void send_response(int client_fd, const std::string& response){
+void send_all(int client_fd, const std::string& response){
     size_t sent = 0;
     while(sent < response.size()){
         ssize_t result = send(client_fd, response.data() + sent, response.size() - sent, MSG_NOSIGNAL);
@@ -18,7 +18,7 @@ void send_response(int client_fd, const std::string& response){
     std::print("Response sent successfully!\n");
 }
 
-std::string mime_for(std::string_view target){
+std::string content_type(std::string target){
     if (target.ends_with(".txt"))  return "text/html; charset=utf-8";
     if (target.ends_with(".html")) return "text/html; charset=utf-8";
     if (target.ends_with(".css"))  return "text/css; charset=utf-8";
@@ -31,23 +31,23 @@ std::string mime_for(std::string_view target){
 }
 
 // API helper for building responses
-std::string build_response(size_t body_size, std::string_view target){
+std::string build_response(uint16_t response_code, std::string reason_phrase, std::string content_type, size_t body_size, std::string connection, std::string body = ""){
     const std::string output =
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: " + mime_for(target) +"\r\n"
+        "HTTP/1.1 " + std::to_string(response_code) + " " + reason_phrase+ "\r\n"
+        "Content-Type: " + content_type + "\r\n"
         "Content-Length: " + std::to_string(body_size) + "\r\n"
-        "Connection: \r\n" + ("Do something here") + "\r\n"
+        "Connection: " + connection + "\r\n"
         "Server: Custom_server\r\n"
-        "Allow: GET\r\n\r\n";
+        "Allow: GET\r\n\r\n" + body;
 
     return output;
 }
 
 // API helper for handling files
-bool serve_file(int client_fd, const char* path){
-    int file_fd = open(path, O_RDONLY);
+bool serve_file(int client_fd, const char* target, std::string connection){
+    int file_fd = open(target, O_RDONLY);
     if(file_fd < 0){
-        std::print("No file available: {}\n", path);
+        std::print("No file available: {}\n", *target);
         return false;
     }
 
@@ -55,7 +55,7 @@ bool serve_file(int client_fd, const char* path){
     fstat(file_fd, &st);
     off_t file_size = st.st_size;
     
-    std::string output = build_response(file_size, path);
+    std::string output = build_response(200, "OK", content_type(target), file_size, connection);
     send(client_fd, output.data(), output.size(), 0);
 
     off_t offset = 0;
@@ -75,13 +75,12 @@ bool serve_file(int client_fd, const char* path){
 // Custom APIs
 void my_api(int client_fd){
     const std::string body = "Hello from server!";    
-    std::string output = build_response(body.size(), ".html");
-    output.append(body);
-    send_response(client_fd, output);
+    std::string output = build_response(200, "OK", ".html", body.size(), "closed", body);
+    send_all(client_fd, output);
 }
 
 // Handle APIs
-void serve_request(int client_fd, std::string request_target){
+void serve_request(int client_fd, std::string request_target, std::string connection){
     std::print("{}\n", request_target);
     if(request_target == "/api"){
         my_api(client_fd);
@@ -89,7 +88,7 @@ void serve_request(int client_fd, std::string request_target){
     }
     
     if(request_target == "/"){
-        if(serve_file(client_fd, "web/index.html")){
+        if(serve_file(client_fd, "web/index.html", connection)){
             return;
         }
         return;
@@ -98,24 +97,16 @@ void serve_request(int client_fd, std::string request_target){
     std::string path = "web" + request_target;
     if(path.find("..") != std::string::npos){
         const std::string body = "not found";
-        const std::string response =
-            "http/1.1 404 not found\r\n"
-            "content-type: text/plain; charset=utf-8\r\n"
-            "content-length: " + std::to_string(body.size()) + "\r\n"
-            "connection: close\r\n\r\n" + body;
-        send_response(client_fd, response);
+        std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
+        send_all(client_fd, response);
         return;
     }
-    
-    if(serve_file(client_fd, path.c_str())){
+
+    if(serve_file(client_fd, path.c_str(), connection)){
         return;
     }
 
     const std::string body = "not found";
-    const std::string response =
-        "http/1.1 404 not found\r\n"
-        "content-type: text/plain; charset=utf-8\r\n"
-        "content-length: " + std::to_string(body.size()) + "\r\n"
-        "connection: close\r\n\r\n" + body;
-    send_response(client_fd, response);
+    std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
+    send_all(client_fd, response);
 }

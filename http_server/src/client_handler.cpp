@@ -28,7 +28,7 @@ void handle_client(int client_fd, int epfd){
 
     if(status == Parse_status::Done){
         print_request(request);
-        serve_request(client_fd, request.target);
+        serve_request(client_fd, request.target, request.headers["Connection"]);
 
         if(request.headers["Connection"] != "keep-alive"){
             epoll_ctl(epfd, EPOLL_CTL_DEL, client_fd, nullptr);
