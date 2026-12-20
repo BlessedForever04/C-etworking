@@ -1,3 +1,9 @@
 [submodule "third_party/json-parser"]
 	path = third_party/json-parser
 	url = git@github.com:BlessedForever04/json-parser.git
+[submodule "cetworking/http_server/src/third_party/json-parser"]
+	path = cetworking/http_server/src/third_party/json-parser
+	url = git@github.com:BlessedForever04/json-parser.git
+[submodule "http_server/src/third_party/json-parser"]
+	path = http_server/src/third_party/json-parser
+	url = git@github.com:BlessedForever04/json-parser.git
