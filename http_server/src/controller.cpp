@@ -97,6 +97,12 @@ void my_api(int client_fd){
     send_all(client_fd, output);
 }
 
+void send_not_found(int client_fd){
+    const std::string body = "not found";
+    std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
+    send_all(client_fd, response);
+}
+
 // Handle APIs
 void serve_request(int client_fd, std::string request_target, std::string connection){
     // ================================================================================
@@ -107,17 +113,12 @@ void serve_request(int client_fd, std::string request_target, std::string connec
     }
     // ================================================================================
     if(request_target == "/"){
-        if(serve_file(client_fd, "web/index.html", connection)){
-            return;
-        }
-        return;
+        serve_file(client_fd, "web/index.html", connection);
     }
     // ================================================================================
     std::string path = "web" + request_target;
     if(path.find("..") != std::string::npos){
-        const std::string body = "not found";
-        std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
-        send_all(client_fd, response);
+        serve_file(client_fd, "web/page_not_found.html", "close");
         return;
     }
     // ================================================================================
@@ -125,8 +126,6 @@ void serve_request(int client_fd, std::string request_target, std::string connec
         return;
     }
     // ================================================================================
-    const std::string body = "not found";
-    std::string response = build_response(404, "not found", "text/plain; charset=utf-8", body.size(), "close", body);
-    send_all(client_fd, response);
+    serve_file(client_fd, "web/page_not_found.html", "close");
     // ================================================================================
 }

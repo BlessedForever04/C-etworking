@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 – Page not found</title>
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    --dim: #8a8a8a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.5rem, 6vw, 5rem);
+  }
+  h1 {
+    font-size: clamp(7rem, 30vw, 24rem);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.8;
+    margin-left: -0.04em;
+  }
+  h1 .ring {
+    color: transparent;
+    -webkit-text-stroke: clamp(2px, 0.5vw, 6px) var(--fg);
+  }
+  .copy {
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    max-width: 34ch;
+  }
+  .copy p {
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--dim);
+  }
+  .copy strong {
+    display: block;
+    color: var(--fg);
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  a {
+    display: inline-block;
+    margin-top: 1.75rem;
+    color: var(--fg);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.7rem 1.4rem;
+    border: 1.5px solid var(--fg);
+    transition: background 0.15s, color 0.15s;
+  }
+  a:hover { background: var(--fg); color: var(--bg); }
+  a:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+</style>
+</head>
+<body>
+  <main>
+    <h1 aria-label="404">4<span class="ring" aria-hidden="true">0</span>4</h1>
+    <div class="copy">
+      <p><strong>Page not found.</strong>The page you requested doesn't exist or has been moved.</p>
+      <a href="/">Go to homepage</a>
+    </div>
+  </main>
+</body>
+</html>
